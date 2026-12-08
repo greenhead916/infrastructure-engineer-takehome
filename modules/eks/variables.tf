@@ -29,3 +29,8 @@ variable "min_size" {
 variable "max_size" {
   type = number
 }
+
+variable "kms_key_arn" {
+  description = "Customer-managed KMS key ARN for EKS encryption"
+  type        = string
+}

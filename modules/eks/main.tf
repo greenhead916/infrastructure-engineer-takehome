@@ -23,6 +23,14 @@ resource "aws_eks_cluster" "main" {
   role_arn = aws_iam_role.eks_cluster.arn
   version  = var.cluster_version
 
+encryption_config {
+  provider {
+    key_arn = var.kms_key_arn
+  }
+
+  resources = ["secrets"]
+}
+
   vpc_config {
     subnet_ids = var.subnet_ids
   }

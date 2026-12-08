@@ -1,0 +1,51 @@
+
+# CI/CD - high level plan (not implemented)
+
+# Feature / userstory / epic branches
+on_push:
+  - checkout commit
+  - run unit tests
+  - build app with proper tools (eg Maven)
+  - build docker image
+  - scan image with Trivy/Xray or other security tool
+  - report results to Git
+  - manual QA testing / approval
+  - no production deployment (if multiple AWS accounts, only push to non-customer ecr)
+
+# Release branch (after approved PR and merge)
+on_release:
+  - checkout merged commit
+  - run tests
+  - build docker image
+  - scan image with Trivy/Xray or other security tool
+  - fail build if required checks fail
+  - tag image appropriately, include SHA
+  - push to ECR (immutable tags, don't use latest)
+
+# Deploy to client-b staging
+client_b_staging:
+  - select approved image digest
+  - update client-b/staging Helm values.yaml in GitOps repo
+  - commit and push change, use jira/ado ticket number in commit
+  - Argo CD syncs client-b staging
+  - verify deployment
+  - no access to client-a or client-b production
+
+# Production
+production:
+  - obtain change control / approval
+  - promote same image digest (don't rebuild)
+  - update client-b/prod Helm values.yaml in GitOps repo
+  - commit and push change, use jira/ado ticket number in commit
+  - Argo CD syncs client-b staging
+  - monitor deployment, stop rollout if issues
+
+# Concurrent builds, Option B
+concurrency:
+  - configure CI to allow only one build per repo at a time 
+  - unique image tags per commit/pipeline
+  - ECR tag immutability prevents overwrites
+  - don't use :latest tag
+  - deploy only the specific image version approved for release
+
+

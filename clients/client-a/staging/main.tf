@@ -10,7 +10,9 @@ provider "aws" {
 # ---- VPC ----
 
 module "vpc" {
-  source = "../../../modules/vpc" # Temporary during development
+  source = "../../../modules/vpc"
+  # source = "git::https://github.com/kevin/infra-repo.git//modules/vpc?ref=module-vpc-v1.0.0"
+  # Provided this was the url of the v1.1.0 versioned module, would look something likes this
 
   name                 = "client-a-staging"
   cidr_block           = "10.0.0.0/16"
@@ -34,6 +36,7 @@ module "eks" {
   cluster_version = "1.27"
   subnet_ids      = module.vpc.private_subnet_ids
   instance_types  = ["t3.medium"]
+  kms_key_arn = module.kms.key_arn
 
   desired_size = 2
   min_size     = 1
@@ -94,4 +97,13 @@ resource "aws_db_instance" "main" {
     client = "client-a"
     env    = "staging"
   }
+}
+
+
+# --- KMS ---
+module "kms" {
+  source = "../../../modules/kms"
+
+  client_name = var.client_name
+  environment = var.environment
 }

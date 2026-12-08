@@ -8,125 +8,146 @@ provider "aws" {
 }
 
 # ---- VPC ----
+# Pseudocode not validated for time
+module "vpc" {
+  source = "../../../modules/vpc"
+  # source = "git::https://github.com/kevin/infra-repo.git//modules/vpc?ref=module-vpc-v1.1.0"
+  # Provided this was the url of the v1.1.0 versioned module, would look something likes this
 
-resource "aws_vpc" "main" {
+  name                 = "client-b-staging"
   cidr_block           = "10.10.0.0/16"
-  enable_dns_hostnames = true
-  enable_dns_support   = true
+  azs                  = ["us-east-1a", "us-east-1b"]
+  public_subnet_cidrs  = ["10.10.1.0/24", "10.10.2.0/24"]
+  private_subnet_cidrs = ["10.10.3.0/24", "10.10.4.0/24"]
+
+  enable_flow_logs = true #required for client-b
 
   tags = {
-    Name        = "client-b-staging"
-    client      = "client-b"
-    Environment = "staging" # note: client-a staging uses "env" key here
+    client = "client-b"
+    env    = "staging"
   }
 }
 
-resource "aws_subnet" "public_1" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.10.1.0/24"
-  availability_zone = "us-east-1a"
 
-  tags = {
-    Name = "client-b-staging-public-1"
-  }
-}
 
-resource "aws_subnet" "public_2" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.10.2.0/24"
-  availability_zone = "us-east-1b"
+# resource "aws_vpc" "main" {
+#   cidr_block           = "10.10.0.0/16"
+#   enable_dns_hostnames = true
+#   enable_dns_support   = true
 
-  tags = {
-    Name = "client-b-staging-public-2"
-  }
-}
+#   tags = {
+#     Name        = "client-b-staging"
+#     client      = "client-b"
+#     Environment = "staging" # note: client-a staging uses "env" key here
+#   }
+# }
 
-resource "aws_subnet" "private_1" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.10.3.0/24"
-  availability_zone = "us-east-1a"
+# resource "aws_subnet" "public_1" {
+#   vpc_id            = aws_vpc.main.id
+#   cidr_block        = "10.10.1.0/24"
+#   availability_zone = "us-east-1a"
 
-  tags = {
-    Name = "client-b-staging-private-1"
-  }
-}
+#   tags = {
+#     Name = "client-b-staging-public-1"
+#   }
+# }
 
-resource "aws_subnet" "private_2" {
-  vpc_id            = aws_vpc.main.id
-  cidr_block        = "10.10.4.0/24"
-  availability_zone = "us-east-1b"
+# resource "aws_subnet" "public_2" {
+#   vpc_id            = aws_vpc.main.id
+#   cidr_block        = "10.10.2.0/24"
+#   availability_zone = "us-east-1b"
 
-  tags = {
-    Name = "client-b-staging-private-2"
-  }
-}
+#   tags = {
+#     Name = "client-b-staging-public-2"
+#   }
+# }
 
-resource "aws_internet_gateway" "main" {
-  vpc_id = aws_vpc.main.id
+# resource "aws_subnet" "private_1" {
+#   vpc_id            = aws_vpc.main.id
+#   cidr_block        = "10.10.3.0/24"
+#   availability_zone = "us-east-1a"
 
-  tags = {
-    Name = "client-b-staging-igw"
-  }
-}
+#   tags = {
+#     Name = "client-b-staging-private-1"
+#   }
+# }
 
-resource "aws_eip" "nat" {
-  vpc = true
-}
+# resource "aws_subnet" "private_2" {
+#   vpc_id            = aws_vpc.main.id
+#   cidr_block        = "10.10.4.0/24"
+#   availability_zone = "us-east-1b"
 
-resource "aws_nat_gateway" "main" {
-  allocation_id = aws_eip.nat.id
-  subnet_id     = aws_subnet.public_1.id
+#   tags = {
+#     Name = "client-b-staging-private-2"
+#   }
+# }
 
-  tags = {
-    Name = "client-b-staging-nat"
-  }
-}
+# resource "aws_internet_gateway" "main" {
+#   vpc_id = aws_vpc.main.id
 
-resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.main.id
+#   tags = {
+#     Name = "client-b-staging-igw"
+#   }
+# }
 
-  route {
-    cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.main.id
-  }
+# resource "aws_eip" "nat" {
+#   vpc = true
+# }
 
-  tags = {
-    Name = "client-b-staging-public-rt"
-  }
-}
+# resource "aws_nat_gateway" "main" {
+#   allocation_id = aws_eip.nat.id
+#   subnet_id     = aws_subnet.public_1.id
 
-resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.main.id
+#   tags = {
+#     Name = "client-b-staging-nat"
+#   }
+# }
 
-  route {
-    cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.main.id
-  }
+# resource "aws_route_table" "public" {
+#   vpc_id = aws_vpc.main.id
 
-  tags = {
-    Name = "client-b-staging-private-rt"
-  }
-}
+#   route {
+#     cidr_block = "0.0.0.0/0"
+#     gateway_id = aws_internet_gateway.main.id
+#   }
 
-resource "aws_route_table_association" "public_1" {
-  subnet_id      = aws_subnet.public_1.id
-  route_table_id = aws_route_table.public.id
-}
+#   tags = {
+#     Name = "client-b-staging-public-rt"
+#   }
+# }
 
-resource "aws_route_table_association" "public_2" {
-  subnet_id      = aws_subnet.public_2.id
-  route_table_id = aws_route_table.public.id
-}
+# resource "aws_route_table" "private" {
+#   vpc_id = aws_vpc.main.id
 
-resource "aws_route_table_association" "private_1" {
-  subnet_id      = aws_subnet.private_1.id
-  route_table_id = aws_route_table.private.id
-}
+#   route {
+#     cidr_block     = "0.0.0.0/0"
+#     nat_gateway_id = aws_nat_gateway.main.id
+#   }
 
-resource "aws_route_table_association" "private_2" {
-  subnet_id      = aws_subnet.private_2.id
-  route_table_id = aws_route_table.private.id
-}
+#   tags = {
+#     Name = "client-b-staging-private-rt"
+#   }
+# }
+
+# resource "aws_route_table_association" "public_1" {
+#   subnet_id      = aws_subnet.public_1.id
+#   route_table_id = aws_route_table.public.id
+# }
+
+# resource "aws_route_table_association" "public_2" {
+#   subnet_id      = aws_subnet.public_2.id
+#   route_table_id = aws_route_table.public.id
+# }
+
+# resource "aws_route_table_association" "private_1" {
+#   subnet_id      = aws_subnet.private_1.id
+#   route_table_id = aws_route_table.private.id
+# }
+
+# resource "aws_route_table_association" "private_2" {
+#   subnet_id      = aws_subnet.private_2.id
+#   route_table_id = aws_route_table.private.id
+# }
 
 # ---- EKS ----
 
